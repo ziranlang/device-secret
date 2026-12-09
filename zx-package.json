@@ -8,6 +8,16 @@
   "hosts": {
     "service": "service.json",
     "link_service": true,
-    "include": ["secret.c", "web.ts", "java/DeviceSecrets.java"]
+    "include": [
+      "secret.c",
+      "web.ts",
+      "java/DeviceSecrets.java"
+    ]
+  },
+  "entries": {
+    "device-secret": {
+      "source": "device-secret.ts",
+      "kind": "library"
+    }
   }
 }
