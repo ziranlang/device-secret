@@ -1,0 +1,33 @@
+{
+  "bundle": {
+    "file": "bundle.tar",
+    "sha256": "6daa7da50decab2ac8815029a14f7872feb88b8243d4b6e7094e50003a5d09a1"
+  },
+  "commit": "ce7f8b40318fcbfd4d24166c1d8e59e7444385d1",
+  "dependencies": {
+    "ziran/host": {
+      "commit": "266c1f72836abb13d55dc711c30798beabb28dae",
+      "source": "sibling:host"
+    }
+  },
+  "dirty": false,
+  "entries": {},
+  "format": 1,
+  "hosts": {
+    "files": {
+      "java/DeviceSecrets.java": "e3ba32e3491f476063aab4c254a8cea4fc23a62a27ec511d1ab1136294cef1eb",
+      "secret.c": "3f26df9a6b87c8061f7cbbefbc642b5b4dd5e5094ebf5f2f88842349e6cfd3b8",
+      "service.json": "6279efd0e109c6be0dfc9bca3d73be0734429601547f289cf4e7724ba3c3e320",
+      "web.ts": "befbaaa41a391c6d4f0dc7fcdfb8076b37772ca9d93b1c2285162f1eaa6b0da4"
+    },
+    "link_service": true,
+    "service": "service.json"
+  },
+  "name": "ziran/device-secret",
+  "toolchain": {
+    "commit": "1a059284ec251edfa8d3bcfc162030fd0c67c3d0",
+    "compiler_sha256": "4f0f125970f2e1a364e2ab611c3a9ca18dc7bed4359a3b8c8d39aa0eb25c7edb",
+    "repository": "ziran/tao",
+    "ziran_sha256": "840363c61122ea2f83415205eb6d8d645bb4adc4c9b4e738528b6a0136156308"
+  }
+}
