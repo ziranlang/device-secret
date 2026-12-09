@@ -33,3 +33,8 @@ A private Linux Secret Service check covered creation, lookup and key
 continuity. A private Android emulator check covered creating the local wrapped
 key. Credential-confirmed save and unlock, cross-mode alias rejection, and
 hardware-backed key behavior remain unverified in those integration checks.
+
+The Android host dependency follow-up reviewed `5fa9ec2`.
+The shared host resolves app Java classes through the application class
+loader on native-created threads. The provider source files matched
+their review hashes and the manifest pins match the current cohort.

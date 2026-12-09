@@ -11,7 +11,7 @@
     "secret.c": "3f26df9a6b87c8061f7cbbefbc642b5b4dd5e5094ebf5f2f88842349e6cfd3b8",
     "service.json": "6279efd0e109c6be0dfc9bca3d73be0734429601547f289cf4e7724ba3c3e320",
     "web.ts": "befbaaa41a391c6d4f0dc7fcdfb8076b37772ca9d93b1c2285162f1eaa6b0da4",
-    "zx-package.json": "660eb96b7b88e9c23f918aba41760fed81c160edf6ef5960386e3f8482282464"
+    "zx-package.json": "7a8c8453048245620189143f1dff23b884b52d38f2144dc190b03a3f78b2d5b9"
   },
   "findings": [
     {
@@ -100,6 +100,17 @@
       "title": "NIST SP 800-38D",
       "url": "https://csrc.nist.gov/pubs/sp/800/38/d/final",
       "accessed_at": "2026-12-09"
+    }
+  ],
+  "follow_up_reviews": [
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "5fa9ec295abb63d8a5aef9f0a2486ba227ed50ae",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Traced the changed pins (ziran/host) through the current package cohort. The Android host now resolves app Java classes through the application class loader on native-created threads. Peer manifest and review updates preserve the already reviewed provider source hashes."
     }
   ]
 }
