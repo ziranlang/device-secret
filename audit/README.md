@@ -38,3 +38,11 @@ The Android host dependency follow-up reviewed `5fa9ec2`.
 The shared host resolves app Java classes through the application class
 loader on native-created threads. The provider source files matched
 their review hashes and the manifest pins match the current cohort.
+
+The SDK follow-up reviewed `768eac0`. Traced the new five-line typed ZX
+entry through the Host service binding to the existing device-secret
+provider. The entry selects the same named provider and leaves key
+operations and storage in that provider.
+
+The declaration refresh advances the peer manifest pins for
+ziran/host@3e9b517b8be8.

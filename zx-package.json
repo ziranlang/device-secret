@@ -3,7 +3,7 @@
   "name": "ziran/device-secret",
   "description": "OS-backed device credentials and local encryption keys for Tao applications.",
   "dependencies": {
-    "ziran/host": "e3b4f6b119b68353dfb2b474831194fca9949e1b"
+    "ziran/host": "3e9b517b8be891b3f826fff16d326dacadeadf27"
   },
   "hosts": {
     "service": "service.json",

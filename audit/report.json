@@ -7,11 +7,12 @@
   "status": "reviewed-with-findings",
   "source_commit": "2f57606627a79da1ec2b664ee885d0d4b5caa4dd",
   "source_files": {
+    "device-secret.ts": "6b9eca16c6d49628ffcde4d4c6f8696fe98ecae458a0fe654be1178c095af60b",
     "java/DeviceSecrets.java": "e3ba32e3491f476063aab4c254a8cea4fc23a62a27ec511d1ab1136294cef1eb",
     "secret.c": "3f26df9a6b87c8061f7cbbefbc642b5b4dd5e5094ebf5f2f88842349e6cfd3b8",
     "service.json": "6279efd0e109c6be0dfc9bca3d73be0734429601547f289cf4e7724ba3c3e320",
     "web.ts": "befbaaa41a391c6d4f0dc7fcdfb8076b37772ca9d93b1c2285162f1eaa6b0da4",
-    "zx-package.json": "7a8c8453048245620189143f1dff23b884b52d38f2144dc190b03a3f78b2d5b9"
+    "zx-package.json": "11ade465adcb397c2aada15914d9a0aa6361eca47ed2b5b08708784ceacec3d1"
   },
   "findings": [
     {
@@ -111,6 +112,25 @@
         "zx-package.json"
       ],
       "scope": "Traced the changed pins (ziran/host) through the current package cohort. The Android host now resolves app Java classes through the application class loader on native-created threads. Peer manifest and review updates preserve the already reviewed provider source hashes."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "768eac02d39aaa60b1530d8d1168725f8e2082fc",
+      "files": [
+        "device-secret.ts",
+        "zx-package.json"
+      ],
+      "scope": "Compared the package dependency targets ziran/host@e3b4f6b with Tao SDK 39b6b8b. Reviewed the Host additions that resolve explicit native service names through the embedding. Traced the new five-line typed ZX entry through the Host service binding to the existing device-secret provider. The entry selects the same named provider and leaves key operations and storage in that provider."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "768eac02d39aaa60b1530d8d1168725f8e2082fc",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Checked the peer versions ziran/host@3e9b517b8be8 against the corrected SDK declarations at adf393fc3769. Existing provider source hashes remain covered by their preceding reviews."
     }
   ]
 }
