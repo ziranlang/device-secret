@@ -1,0 +1,105 @@
+{
+  "format": 1,
+  "module": "ziran/device-secret",
+  "audit_kind": "source-review",
+  "reviewer": "Codex-assisted internal review",
+  "reviewed_at": "2026-12-09",
+  "status": "reviewed-with-findings",
+  "source_commit": "2f57606627a79da1ec2b664ee885d0d4b5caa4dd",
+  "source_files": {
+    "java/DeviceSecrets.java": "e3ba32e3491f476063aab4c254a8cea4fc23a62a27ec511d1ab1136294cef1eb",
+    "secret.c": "3f26df9a6b87c8061f7cbbefbc642b5b4dd5e5094ebf5f2f88842349e6cfd3b8",
+    "service.json": "6279efd0e109c6be0dfc9bca3d73be0734429601547f289cf4e7724ba3c3e320",
+    "web.ts": "befbaaa41a391c6d4f0dc7fcdfb8076b37772ca9d93b1c2285162f1eaa6b0da4",
+    "zx-package.json": "660eb96b7b88e9c23f918aba41760fed81c160edf6ef5960386e3f8482282464"
+  },
+  "findings": [
+    {
+      "id": "DEVICESECRET-1",
+      "severity": "medium",
+      "status": "open",
+      "title": "Credential namespace selection depends on the trusted host",
+      "files": [
+        "java/DeviceSecrets.java",
+        "secret.c",
+        "service.json"
+      ],
+      "evidence": "Linux validates the shape of the caller-selected schema, attributes and path override name. Android confines the credential file to the application files directory, and the caller selects its name and key alias. Access to either interface still lets a caller choose among local storage names. Werkzeug gives its guest a fixed-purpose credential broker and chooses the names in trusted host code.",
+      "recommendation": "Configure the native service only for trusted host code. Provide guests with narrow operations whose credential namespace the host assigns."
+    },
+    {
+      "id": "DEVICESECRET-2",
+      "severity": "low",
+      "status": "open",
+      "title": "Android file and key updates are serialized per provider instance",
+      "files": [
+        "java/DeviceSecrets.java"
+      ],
+      "evidence": "A DeviceSecrets instance serializes its operations. Recovery checks, Keystore lookup and generation, and the AtomicFile replacement run through that instance. AtomicFile provides write recovery but supplies no locking across provider instances that share an alias and path.",
+      "recommendation": "Use one writer for each alias and file. A host using multiple processes or provider instances needs shared locking for the credential operations that act on the same names."
+    },
+    {
+      "id": "DEVICESECRET-3",
+      "severity": "low",
+      "status": "open",
+      "title": "String transport retains plaintext in runtime-managed memory",
+      "files": [
+        "java/DeviceSecrets.java",
+        "secret.c",
+        "service.json"
+      ],
+      "evidence": "Linux clears temporary password and key buffers and Android clears several mutable arrays. JSON messages, returned runtime strings and Android strings still contain credential copies for the lifetime of their respective objects.",
+      "recommendation": "Keep credential messages in the trusted scope and avoid logging or persisting them. Minimize how long the application retains plaintext replies."
+    },
+    {
+      "id": "DEVICESECRET-4",
+      "severity": "low",
+      "status": "fixed",
+      "title": "Keystore aliases enforce the declared user-authentication mode",
+      "files": [
+        "java/DeviceSecrets.java"
+      ],
+      "evidence": "Reused aliases now read KeyInfo and reject a mismatch between the key user-authentication requirement and the operation. The check preserves existing correctly scoped keys. It leaves the enrolled authentication duration and hardware security level to the key provider.",
+      "recommendation": "Preserve separate aliases for local wrapping and credential-confirmed access. Evaluate key age, authentication duration and hardware backing separately if the deployment requires them.",
+      "remediation_commit": "2f57606627a79da1ec2b664ee885d0d4b5caa4dd",
+      "verification": "Source inspection confirms the KeyInfo comparison precedes reuse. The private emulator verified local key wrapping. Credential-confirmed save, unlock, and cross-mode use were outside the completed emulator checks."
+    }
+  ],
+  "limitations": [
+    "The review covers the maintained service implementation and descriptors. Werkzeug integration was read to trace how one host scopes the service.",
+    "Private Linux testing verified Secret Service creation, lookup and key continuity, receipt 5c0ac01aabccc0e767d4e9ed770fb3e98cbb. The Android emulator asserted the wrapped 120-byte local key with owner-only permissions before the subsequent credential UI check timed out, receipt dffd5ea14233a6f8322f344a0b3dd61918b5.",
+    "The Linux security boundary includes the login session and its configured Secret Service. Keyring implementation behavior and whole-system memory protection were outside the source review.",
+    "The Android check used a private emulator and synthetic credentials. Hardware-backed Keystore, interruption during storage, and multi-process behavior require separate verification.",
+    "The browser provider returns unavailable for the OS credential calls. The review does not assess browser storage or a browser credential vault."
+  ],
+  "quantum": {
+    "classification": "local symmetric key protection and operating-system credential integration",
+    "algorithms": [
+      "Android Keystore AES-GCM",
+      "OpenSSL RAND_bytes"
+    ],
+    "notes": "The Linux service requests 256 random bits and delegates persistence to Secret Service. Android creates AES-GCM Keystore keys with provider-dependent configuration. This scope excludes public-key exchange, operating-system cryptography, and whole-system post-quantum assurance."
+  },
+  "references": [
+    {
+      "title": "Android KeyInfo",
+      "url": "https://developer.android.com/reference/android/security/keystore/KeyInfo",
+      "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "Android AtomicFile",
+      "url": "https://developer.android.com/reference/android/util/AtomicFile.html?authuser=6",
+      "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "Secret Service API Specification",
+      "url": "https://specifications.freedesktop.org/secret-service/latest-single/",
+      "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "NIST SP 800-38D",
+      "url": "https://csrc.nist.gov/pubs/sp/800/38/d/final",
+      "accessed_at": "2026-12-09"
+    }
+  ]
+}
