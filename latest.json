@@ -3,15 +3,43 @@
     "file": "bundle.tar",
     "sha256": "6daa7da50decab2ac8815029a14f7872feb88b8243d4b6e7094e50003a5d09a1"
   },
-  "commit": "ce7f8b40318fcbfd4d24166c1d8e59e7444385d1",
+  "commit": "768eac02d39aaa60b1530d8d1168725f8e2082fc",
   "dependencies": {
     "ziran/host": {
-      "commit": "266c1f72836abb13d55dc711c30798beabb28dae",
+      "commit": "e3b4f6b119b68353dfb2b474831194fca9949e1b",
       "source": "sibling:host"
     }
   },
   "dirty": false,
-  "entries": {},
+  "entries": {
+    "device-secret": {
+      "api": {
+        "entry": -1,
+        "functions": 1,
+        "modules": [
+          {
+            "exports": [
+              {
+                "name": "request",
+                "type": "(arg0: string) => string | void"
+              }
+            ],
+            "id": "device-secret.ts"
+          }
+        ],
+        "services": [
+          "device-secret"
+        ],
+        "view": -1
+      },
+      "file": "device-secret.zx",
+      "interface": "device-secret.zx.d.ts",
+      "interface_sha256": "d22b1539af22589efadb9403bfcb8b9b2513ea5a30ae970694ba8a7cc4797bb5",
+      "kind": "library",
+      "sha256": "de875b6971c208c6adaa1bbd77171e54d55d1c5f3a42f64b53c5f67867add434",
+      "source": "device-secret.ts"
+    }
+  },
   "format": 1,
   "hosts": {
     "files": {
@@ -25,8 +53,8 @@
   },
   "name": "ziran/device-secret",
   "toolchain": {
-    "commit": "1a059284ec251edfa8d3bcfc162030fd0c67c3d0",
-    "compiler_sha256": "4f0f125970f2e1a364e2ab611c3a9ca18dc7bed4359a3b8c8d39aa0eb25c7edb",
+    "commit": "39b6b8b54309910287eb9a9ae21ae36cfbe7ecb0",
+    "compiler_sha256": "8807df313b44eb0c10745836a459ab4c3150498c7eb6cc76f0befff30ca21866",
     "repository": "ziran/tao",
     "ziran_sha256": "840363c61122ea2f83415205eb6d8d645bb4adc4c9b4e738528b6a0136156308"
   }
