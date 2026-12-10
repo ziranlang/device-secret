@@ -62,3 +62,6 @@ A private Secret Service check used two current Tao runtimes. It verified
 empty status, save, presence, UTF-8 unlock, single-use polling, invalid file
 rejection and forget. It used one unlocked test keyring. Prompt behavior,
 multiple collections and interrupted writes remain open.
+
+The manifest follow-up at `ea00e77b2e67` verified the description edit.
+All other manifest fields and reviewed source fingerprints matched.

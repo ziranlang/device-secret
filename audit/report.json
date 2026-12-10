@@ -12,7 +12,7 @@
     "secret.c": "ca10a2530dca91f2660dc7e0f62876eaa9414eda973fa8da0898eb9366ece150",
     "service.json": "6279efd0e109c6be0dfc9bca3d73be0734429601547f289cf4e7724ba3c3e320",
     "web.ts": "befbaaa41a391c6d4f0dc7fcdfb8076b37772ca9d93b1c2285162f1eaa6b0da4",
-    "zx-package.json": "d8eb648ed8af1fe46b0dc2a7193fe627d337b8f71ada43a8f1f7a9f4771faf74"
+    "zx-package.json": "b56e3a8a8d0fe67255cbf338223b4866b0371b4ec0647d1266d7fb6baf79171f"
   },
   "findings": [
     {
@@ -158,6 +158,15 @@
         "zx-package.json"
       ],
       "scope": "Traced Linux credential operations from bounded runtime requests through libsecret, per-runtime worker state, completion, cancellation, and cleansing. The compiled facade uses the canonical core service binding. Private Secret Service behavior receipt a121873778d68a6aad8a70409f2faf286674 used one unlocked test keyring."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "ea00e77b2e67c5b6152fec27878acebde1722979",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared the manifest with the preceding review. The description is the only changed field. All other reviewed source fingerprints matched."
     }
   ]
 }
