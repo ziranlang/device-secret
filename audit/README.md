@@ -44,5 +44,21 @@ entry through the Host service binding to the existing device-secret
 provider. The entry selects the same named provider and leaves key
 operations and storage in that provider.
 
-The declaration refresh advances the peer manifest pins for
-ziran/host@3e9b517b8be8.
+The Linux credential follow-up reviewed `b51953d`. Credential jobs use the
+fixed `org.ziran.DeviceCredential` schema and the caller's validated alias and
+file as lookup attributes. The file is an attribute on Linux. Status searches
+without loading the password. Save, unlock and forget use a cancellable worker,
+and polling consumes a completed result once. Polling and teardown join the
+worker before clearing its buffer. The returned Tao string keeps its usual
+runtime lifetime.
+
+Save writes to the default keyring. Status and forget search all collections
+and forget can delete multiple matches. A failure or cancellation may follow
+a committed storage operation. The application controls who may use the
+alias and file, and the keyring controls unlock prompts.
+[libsecret search](https://gnome.pages.gitlab.gnome.org/libsecret/method.Service.search_sync.html)
+
+A private Secret Service check used two current Tao runtimes. It verified
+empty status, save, presence, UTF-8 unlock, single-use polling, invalid file
+rejection and forget. It used one unlocked test keyring. Prompt behavior,
+multiple collections and interrupted writes remain open.

@@ -7,12 +7,12 @@
   "status": "reviewed-with-findings",
   "source_commit": "2f57606627a79da1ec2b664ee885d0d4b5caa4dd",
   "source_files": {
-    "device-secret.ts": "6b9eca16c6d49628ffcde4d4c6f8696fe98ecae458a0fe654be1178c095af60b",
+    "device-secret.ts": "aab3768452ef2c05cf75d88f07093415a6a563f74d18a9cf9af89358ec5f1700",
     "java/DeviceSecrets.java": "e3ba32e3491f476063aab4c254a8cea4fc23a62a27ec511d1ab1136294cef1eb",
-    "secret.c": "3f26df9a6b87c8061f7cbbefbc642b5b4dd5e5094ebf5f2f88842349e6cfd3b8",
+    "secret.c": "ca10a2530dca91f2660dc7e0f62876eaa9414eda973fa8da0898eb9366ece150",
     "service.json": "6279efd0e109c6be0dfc9bca3d73be0734429601547f289cf4e7724ba3c3e320",
     "web.ts": "befbaaa41a391c6d4f0dc7fcdfb8076b37772ca9d93b1c2285162f1eaa6b0da4",
-    "zx-package.json": "11ade465adcb397c2aada15914d9a0aa6361eca47ed2b5b08708784ceacec3d1"
+    "zx-package.json": "d8eb648ed8af1fe46b0dc2a7193fe627d337b8f71ada43a8f1f7a9f4771faf74"
   },
   "findings": [
     {
@@ -25,7 +25,7 @@
         "secret.c",
         "service.json"
       ],
-      "evidence": "Linux validates the shape of the caller-selected schema, attributes and path override name. Android confines the credential file to the application files directory, and the caller selects its name and key alias. Access to either interface still lets a caller choose among local storage names. Werkzeug gives its guest a fixed-purpose credential broker and chooses the names in trusted host code.",
+      "evidence": "Linux validates the shape of the caller-selected schema, attributes and path override name. Android confines the credential file to the application files directory, and the caller selects its name and key alias. Access to either interface still lets a caller choose among local storage names. Werkzeug gives its guest a fixed-purpose credential broker and chooses the names in trusted host code. Linux credential jobs also identify items by the caller-selected alias and file within org.ziran.DeviceCredential.",
       "recommendation": "Configure the native service only for trusted host code. Provide guests with narrow operations whose credential namespace the host assigns."
     },
     {
@@ -64,6 +64,17 @@
       "recommendation": "Preserve separate aliases for local wrapping and credential-confirmed access. Evaluate key age, authentication duration and hardware backing separately if the deployment requires them.",
       "remediation_commit": "2f57606627a79da1ec2b664ee885d0d4b5caa4dd",
       "verification": "Source inspection confirms the KeyInfo comparison precedes reuse. The private emulator verified local key wrapping. Credential-confirmed save, unlock, and cross-mode use were outside the completed emulator checks."
+    },
+    {
+      "id": "DEVICESECRET-5",
+      "severity": "low",
+      "status": "open",
+      "title": "Linux credential writes and searches have different collection scopes",
+      "files": [
+        "secret.c"
+      ],
+      "evidence": "Save targets the default collection. Status and forget use service-wide searches. Forget requests all matches and deletes them individually, so a later error can follow an earlier deletion. Cancel joins the worker but does not undo an operation that completed.",
+      "recommendation": "Assign aliases in trusted code. If the application needs collection confinement or interruption guarantees, choose the intended collection explicitly and check resulting status after an interrupted operation."
     }
   ],
   "limitations": [
@@ -101,6 +112,11 @@
       "title": "NIST SP 800-38D",
       "url": "https://csrc.nist.gov/pubs/sp/800/38/d/final",
       "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "libsecret Service.search_sync",
+      "url": "https://gnome.pages.gitlab.gnome.org/libsecret/method.Service.search_sync.html",
+      "accessed_at": "2026-12-09"
     }
   ],
   "follow_up_reviews": [
@@ -131,6 +147,17 @@
         "zx-package.json"
       ],
       "scope": "Checked the peer versions ziran/host@3e9b517b8be8 against the corrected SDK declarations at adf393fc3769. Existing provider source hashes remain covered by their preceding reviews."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "b51953d0583fa38ee93b9c8bdb8ae9a8640dcec6",
+      "files": [
+        "device-secret.ts",
+        "secret.c",
+        "zx-package.json"
+      ],
+      "scope": "Traced Linux credential operations from bounded runtime requests through libsecret, per-runtime worker state, completion, cancellation, and cleansing. The compiled facade uses the canonical core service binding. Private Secret Service behavior receipt a121873778d68a6aad8a70409f2faf286674 used one unlocked test keyring."
     }
   ]
 }
