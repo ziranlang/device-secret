@@ -39,6 +39,34 @@ typedef struct {
   GThread *thread;
 } SecretJob;
 
+typedef enum {
+  CREDENTIAL_STATUS,
+  CREDENTIAL_SAVE,
+  CREDENTIAL_UNLOCK,
+  CREDENTIAL_FORGET
+} CredentialOperation;
+
+typedef struct {
+  CredentialOperation operation;
+  char alias[96], file[96], label[128], value[1024];
+  const char *problem;
+  gboolean available, saved, finished;
+  GMutex lock;
+  GCancellable *cancellable;
+  GThread *thread;
+} CredentialJob;
+
+typedef struct {
+  SecretJob local;
+  CredentialJob credential;
+} DeviceSecrets;
+
+static const SecretSchema credential_schema = {
+    .name = "org.ziran.DeviceCredential",
+    .flags = SECRET_SCHEMA_NONE,
+    .attributes = {{"alias", SECRET_SCHEMA_ATTRIBUTE_STRING},
+                   {"file", SECRET_SCHEMA_ATTRIBUTE_STRING}}};
+
 static ZxValue field(ZxRuntime *runtime, ZxValue object, const char *name) {
   return object.type == ZX_OBJECT ? zx_get(runtime, object, zx_utf8(runtime, name))
                                   : zx_void();
@@ -76,6 +104,162 @@ static ZxValue answer(ZxRuntime *r, const char *value) {
   ZxValue keys[] = {zx_utf8(r, "state"), zx_utf8(r, "value")};
   ZxValue values[] = {zx_utf8(r, "done"), zx_utf8(r, value)};
   return zx_json_stringify(r, zx_object(r, keys, values, 2));
+}
+
+static gboolean credential_text(ZxRuntime *runtime, ZxValue raw, char *result,
+                                size_t capacity) {
+  if (raw.type != ZX_STRING || !raw.heap->length || raw.heap->length >= capacity) {
+    return FALSE;
+  }
+  size_t length;
+  char *value = zx_to_utf8_bytes(runtime, raw, &length);
+  gboolean valid = length < capacity && !memchr(value, 0, length);
+  if (valid) {
+    memcpy(result, value, length + 1);
+  }
+  OPENSSL_cleanse(value, length);
+  free(value);
+  return valid;
+}
+
+static gboolean credential_file(ZxRuntime *runtime, ZxValue raw, char *result,
+                                size_t capacity) {
+  if (!credential_text(runtime, raw, result, capacity) || !strcmp(result, ".") ||
+      !strcmp(result, "..")) {
+    return FALSE;
+  }
+  for (const char *c = result; *c; c++) {
+    if (!g_ascii_isalnum(*c) && *c != '.' && *c != '_' && *c != '-') {
+      return FALSE;
+    }
+  }
+  return TRUE;
+}
+
+static void credential_find(CredentialJob *job, GError **error) {
+  SecretService *service =
+      secret_service_get_sync(SECRET_SERVICE_NONE, job->cancellable, error);
+  if (!service) {
+    return;
+  }
+  GHashTable *attributes = secret_attributes_build(&credential_schema, "alias",
+                                                   job->alias, "file", job->file, NULL);
+  gboolean forgetting = job->operation == CREDENTIAL_FORGET;
+  SecretSearchFlags flags =
+      forgetting ? SECRET_SEARCH_ALL | SECRET_SEARCH_UNLOCK : SECRET_SEARCH_NONE;
+  GList *items = secret_service_search_sync(service, &credential_schema, attributes,
+                                            flags, job->cancellable, error);
+  if (!*error) {
+    job->available = TRUE;
+    job->saved = items != NULL;
+    job->problem = NULL;
+    if (forgetting) {
+      for (GList *item = items; item; item = item->next) {
+        if (secret_item_get_locked(item->data) ||
+            !secret_item_delete_sync(item->data, job->cancellable, error)) {
+          job->problem = failed;
+          break;
+        }
+      }
+    }
+  }
+  g_list_free_full(items, g_object_unref);
+  g_hash_table_unref(attributes);
+  g_object_unref(service);
+}
+
+static gpointer credential_work(gpointer data) {
+  CredentialJob *job = data;
+  GError *error = NULL;
+  job->problem = failed;
+  if (job->operation == CREDENTIAL_SAVE) {
+    if (secret_password_store_sync(&credential_schema, SECRET_COLLECTION_DEFAULT,
+                                   job->label, job->value, job->cancellable, &error,
+                                   "alias", job->alias, "file", job->file, NULL)) {
+      job->problem = NULL;
+    }
+    OPENSSL_cleanse(job->value, sizeof job->value);
+  } else if (job->operation == CREDENTIAL_UNLOCK) {
+    char *value =
+        secret_password_lookup_sync(&credential_schema, job->cancellable, &error,
+                                    "alias", job->alias, "file", job->file, NULL);
+    if (value) {
+      size_t length = strlen(value);
+      if (length > 0 && length < sizeof job->value) {
+        memcpy(job->value, value, length + 1);
+        job->problem = NULL;
+      }
+      secret_password_free(value);
+    }
+  } else {
+    credential_find(job, &error);
+  }
+  g_clear_error(&error);
+  g_mutex_lock(&job->lock);
+  job->finished = TRUE;
+  g_mutex_unlock(&job->lock);
+  return NULL;
+}
+
+static void credential_finish(CredentialJob *job) {
+  if (job->thread) {
+    g_cancellable_cancel(job->cancellable);
+    g_thread_join(job->thread);
+    job->thread = NULL;
+  }
+  g_cancellable_reset(job->cancellable);
+  job->available = FALSE;
+  job->saved = FALSE;
+  job->finished = FALSE;
+  OPENSSL_cleanse(job->value, sizeof job->value);
+}
+
+static ZxValue credential_poll(ZxRuntime *runtime, CredentialJob *job) {
+  if (!job->thread) {
+    return zx_utf8(runtime, failed);
+  }
+  g_mutex_lock(&job->lock);
+  gboolean finished = job->finished;
+  g_mutex_unlock(&job->lock);
+  if (!finished) {
+    return zx_utf8(runtime, working);
+  }
+  ZxValue result;
+  if (job->operation == CREDENTIAL_STATUS) {
+    result = zx_utf8(runtime,
+                     !job->available ? unavailable
+                     : job->saved
+                         ? "{\"state\":\"done\",\"available\":true,\"saved\":true}"
+                         : "{\"state\":\"done\",\"available\":true,\"saved\":false}");
+  } else if (job->problem) {
+    result = zx_utf8(runtime, job->problem);
+  } else if (job->operation == CREDENTIAL_UNLOCK) {
+    result = answer(runtime, job->value);
+  } else {
+    result = zx_utf8(runtime, "{\"state\":\"done\"}");
+  }
+  credential_finish(job);
+  return result;
+}
+
+static ZxValue credential_request(ZxRuntime *runtime, CredentialJob *job, ZxValue body,
+                                  CredentialOperation operation) {
+  if (job->thread ||
+      !token(field(runtime, body, "alias"), job->alias, sizeof job->alias) ||
+      !credential_file(runtime, field(runtime, body, "file"), job->file,
+                       sizeof job->file)) {
+    return zx_utf8(runtime, failed);
+  }
+  if (operation == CREDENTIAL_SAVE &&
+      (!credential_text(runtime, field(runtime, body, "title"), job->label,
+                        sizeof job->label) ||
+       !credential_text(runtime, field(runtime, body, "value"), job->value,
+                        sizeof job->value))) {
+    return zx_utf8(runtime, failed);
+  }
+  job->operation = operation;
+  job->thread = g_thread_new("device-credential", credential_work, job);
+  return zx_utf8(runtime, working);
 }
 
 // Serialize application processes creating the same key. Keep the lock in the
@@ -217,7 +401,9 @@ static ZxValue path(ZxRuntime *runtime, ZxValue data) {
 }
 
 static ZxValue call(ZxRuntime *runtime, void *state, ZxValue request) {
-  SecretJob *job = state;
+  DeviceSecrets *secrets = state;
+  SecretJob *job = &secrets->local;
+  CredentialJob *credential = &secrets->credential;
   if (request.type != ZX_STRING || request.heap->length > 8500) {
     return zx_utf8(runtime, failed);
   }
@@ -272,22 +458,46 @@ static ZxValue call(ZxRuntime *runtime, void *state, ZxValue request) {
     finish(job);
     return response;
   }
+  if (equals(op, "status")) {
+    return credential_request(runtime, credential, body, CREDENTIAL_STATUS);
+  }
+  if (equals(op, "save")) {
+    return credential_request(runtime, credential, body, CREDENTIAL_SAVE);
+  }
+  if (equals(op, "unlock")) {
+    return credential_request(runtime, credential, body, CREDENTIAL_UNLOCK);
+  }
+  if (equals(op, "forget")) {
+    return credential_request(runtime, credential, body, CREDENTIAL_FORGET);
+  }
+  if (equals(op, "poll")) {
+    return credential_poll(runtime, credential);
+  }
+  if (equals(op, "cancel")) {
+    credential_finish(credential);
+    return zx_utf8(runtime, "{\"state\":\"done\"}");
+  }
   return zx_utf8(runtime, unavailable);
 }
 
 static void dispose(void *state) {
-  SecretJob *job = state;
-  finish(job);
-  g_object_unref(job->cancellable);
-  g_mutex_clear(&job->lock);
-  g_free(job);
+  DeviceSecrets *secrets = state;
+  finish(&secrets->local);
+  credential_finish(&secrets->credential);
+  g_object_unref(secrets->local.cancellable);
+  g_object_unref(secrets->credential.cancellable);
+  g_mutex_clear(&secrets->local.lock);
+  g_mutex_clear(&secrets->credential.lock);
+  g_free(secrets);
 }
 
 void zx_device_secret_prepare(ZxRuntime *runtime, void *platform) {
   (void)platform;
-  SecretJob *job = g_new0(SecretJob, 1);
-  job->cancellable = g_cancellable_new();
-  g_mutex_init(&job->lock);
-  zx_register_service(runtime, "device-secret", call, job, dispose);
+  DeviceSecrets *secrets = g_new0(DeviceSecrets, 1);
+  secrets->local.cancellable = g_cancellable_new();
+  secrets->credential.cancellable = g_cancellable_new();
+  g_mutex_init(&secrets->local.lock);
+  g_mutex_init(&secrets->credential.lock);
+  zx_register_service(runtime, "device-secret", call, secrets, dispose);
 }
 #endif
