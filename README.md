@@ -1,4 +1,4 @@
-# Tao device secrets
+# Device secrets
 
 The `device-secret` host service gives an application access to its OS keyring
 and, on Android, its screen-lock credential prompt. Werkzeug selects its existing

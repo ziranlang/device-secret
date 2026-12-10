@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "ziran/device-secret",
-  "description": "OS-backed device credentials and local encryption keys for Tao applications.",
+  "description": "Device keyring credentials and local encryption keys.",
   "hosts": {
     "service": "service.json",
     "link_service": true,
