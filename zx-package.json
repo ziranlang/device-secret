@@ -1,6 +1,7 @@
 {
   "format": 1,
   "name": "ziran/device-secret",
+  "license": "BSD-3-Clause",
   "description": "Device keyring credentials and local encryption keys.",
   "hosts": {
     "service": "service.json",
@@ -16,5 +17,6 @@
       "source": "device-secret.ts",
       "kind": "library"
     }
-  }
+  },
+  "assets": ["LICENSE"]
 }
