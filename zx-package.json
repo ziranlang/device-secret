@@ -4,6 +4,9 @@
   "name": "ziran/device-secret",
   "license": "BSD-3-Clause",
   "description": "Device keyring credentials and local encryption keys.",
+  "dependencies": {
+    "ziran/json": "949aae0877e1cbd767d92832546638875421e257"
+  },
   "hosts": {
     "service": "service.json",
     "link_service": true,

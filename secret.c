@@ -14,7 +14,7 @@ void zx_device_secret_prepare(ZxRuntime *runtime, void *platform) {
       zx_java_dispose);
 }
 #else
-#include "zx/json.h"
+#include "../json/host.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <libsecret/secret.h>
@@ -100,10 +100,20 @@ static int token(ZxValue value, char *buf, size_t capacity) {
   return buf[0] != '.';
 }
 
+/* Replies are raw JSON data. A value with no RFC 8259 form is a defect in
+ * this provider: fail with its name instead of dropping it. */
+static ZxValue device_secret_wire(ZxRuntime *r, ZxValue data) {
+  ZiranJsonHostResult written = ziran_json_host_write(r, data);
+  if (written.error) {
+    zx_error("device-secret JSON data: %s", written.error);
+  }
+  return written.value;
+}
+
 static ZxValue answer(ZxRuntime *r, const char *value) {
   ZxValue keys[] = {zx_utf8(r, "state"), zx_utf8(r, "value")};
   ZxValue values[] = {zx_utf8(r, "done"), zx_utf8(r, value)};
-  return zx_json_stringify(r, zx_object(r, keys, values, 2));
+  return device_secret_wire(r, zx_object(r, keys, values, 2));
 }
 
 static gboolean credential_text(ZxRuntime *runtime, ZxValue raw, char *result,
@@ -407,8 +417,8 @@ static ZxValue call(ZxRuntime *runtime, void *state, ZxValue request) {
   if (request.type != ZX_STRING || request.heap->length > 8500) {
     return zx_utf8(runtime, failed);
   }
-  ZxValue parsed = zx_json_parse(runtime, request, 1);
-  ZxValue body = field(runtime, parsed, "value"), op = field(runtime, body, "op");
+  ZxValue body = ziran_json_host_read(runtime, request).value,
+          op = field(runtime, body, "op");
   if (equals(op, "kind")) {
     return answer(runtime, "linux");
   }
