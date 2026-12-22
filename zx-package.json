@@ -12,6 +12,7 @@
     "link_service": true,
     "include": [
       "secret.c",
+      "windows.c",
       "web.ts",
       "java/DeviceSecrets.java"
     ]

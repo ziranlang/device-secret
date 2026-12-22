@@ -10,7 +10,7 @@ result once. Keep secret values in process memory and discard them after use.
 
 | Operation | Platform | Input and result |
 | --- | --- | --- |
-| `kind` | Linux, Android, web | Returns `linux`, `android`, or `web` in `value`. |
+| `kind` | Linux, Android, Windows, web | Returns `linux`, `android`, `windows`, or `web` in `value`. |
 | `root` | Linux | Resolves the named `override` environment variable or XDG data subdirectory `directory`. |
 | `local` | Linux | Looks up a 32-byte key by `schema`, `attribute` and `scope`. Set `create` and give a `label` to store a missing key. |
 | `local-poll` | Linux | Returns the completed local key in hexadecimal, `missing`, or an error. |
@@ -25,4 +25,5 @@ operations return `pending`. Secret Service stores the value in the default
 keyring and uses `alias` and `file` to identify the item. Android uses a
 separate AES-GCM key for authenticated credentials and for local key wrapping.
 The Android files contain the hexadecimal nonce, ciphertext and GCM tag and
-retain mode 0600. The web host reports that OS credential storage is unavailable.
+retain mode 0600. The Windows and web hosts
+report that OS credential storage is unavailable.
