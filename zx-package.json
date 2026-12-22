@@ -5,7 +5,7 @@
   "license": "BSD-3-Clause",
   "description": "Device keyring credentials and local encryption keys.",
   "dependencies": {
-    "ziran/json": "f4d4a04f48f54aae5c0377fcd50c452479e4fd77"
+    "ziran/json": "6717981d474e1ea2531fb9f3b226283fdba9ce88"
   },
   "hosts": {
     "service": "service.json",
