@@ -2,5 +2,6 @@
   "prepare": "zx_device_secret_prepare",
   "native": { "sources": ["secret.c"], "packages": ["libsecret-1", "libcrypto"] },
   "android": { "sources": ["secret.c"], "java": ["java/DeviceSecrets.java"] },
+  "windows": { "sources": ["windows.c"] },
   "web": "web.ts"
 }
